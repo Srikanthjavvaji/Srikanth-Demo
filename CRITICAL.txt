@@ -1,0 +1,276 @@
+CRITICAL:
+
+
+Exam Portal/client/src/common_files/Mainlogin.jsx
+
+  }
+    return newErrors;
+  };
+  const handleSubmit = async () => {
+
+Refactor this function to reduce its Cognitive Complexity from 16 to the 15 allowed.
+
+    const validationErrors = validate();
+    setErrors(validationErrors);
+    if (Object.keys(validationErrors).length === 0) {
+      try {
+        const response = await axios.post(`${baseUrl}/auth/login`, { email: formData.email, password: formData.password, loginType:sessionStorage.getItem("role") ? "" :"asi"})
+        console.log(response,"res")
+        if (response.status === 200) {
+          if (response?.data?.user?.role === "invigilator") {
+            navigate("/invigilator/dashboard")
+          } else if (response?.data?.user?.role === "admin") {
+            navigate("/admin/dashboard")
+          } else if (response?.data?.user?.role === "superadmin") {
+            navigate("/super-admin/dashboard")
+          } else {
+            navigate("/user/dashboard")
+          }
+          if(!sessionStorage.getItem("role")) sessionStorage.setItem("role", "user")
+          sessionStorage.setItem("token", response?.data?.token)
+        }
+        setFormData({ email: "", password: "" });
+      } catch (error) {
+        console.log(error)
+      }
+    }
+  };
+
+
+Exam Portal/client/src/roles/admin/AdminChatbox.jsx
+
+ const scrollToBottom = () =>
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+ 
+  useEffect(() => {
+
+Refactor this function to reduce its Cognitive Complexity from 28 to the 15 allowed.
+
+    socketRef.current = io(SOCKET_URL, { transports: ["websocket"] });
+    const socket = socketRef.current;
+    socket.on("receiveMessage", (msg) => {
+      if (!msg?.roomId) return;
+   
+      setSessions((prev) => {
+        const i = prev.findIndex((s) => String(s.roomId) === String(msg.roomId));
+        const copy = [...prev];
+        if (i >= 0) {
+          const s = { ...copy[i] };
+          s.lastMessage = msg.type === "file" ? msg.fileName : msg.content || "";
+          s.msg = s.lastMessage;
+          s.lastUpdated = Date.now().toString();
+          if (String(msg.roomId) === String(sessionsRef.current[selectedIdxRef.current]?.roomId)) {
+            s.unread = 0;
+            s.unreadCount = "0";
+          } else {
+            s.unread = Number(s.unread || 0) + 1;
+            s.unreadCount = String(Number(s.unreadCount || 0) + 1);
+          }
+          copy[i] = s;
+        } else {
+          copy.unshift({
+            roomId: msg.roomId,
+            name: msg.clientName || "Client",
+            msg: msg.type === "file" ? msg.fileName : msg.content || "",
+            lastMessage: msg.content || "",
+            lastUpdated: Date.now().toString(),
+            status: msg.status || "Pending",
+            unread: 1,
+            unreadCount: "1",
+          });
+        }
+        return copy.sort((a, b) => b.lastUpdated - a.lastUpdated);
+      });
+      
+      if (String(msg.roomId) === String(sessionsRef.current[selectedIdxRef.current]?.roomId)) {
+        setMessages((m) => [...m, mapIncoming(msg)]);
+        scrollToBottom();
+      }
+    });
+
+
+Exam Portal/client/src/roles/admin/AdminStudyMaterials.jsx
+
+  handleSubmit (create / edit)
+     - calculates type & size in frontend
+     - uploads file if provided
+     - sends JSON to backend with type,size,fileURL,filePath,token
+  ========================================================== */
+  const handleSubmit = async () => {
+
+Refactor this function to reduce its Cognitive Complexity from 18 to the 15 allowed.
+
+    if (!form.title || !form.category) {
+      alert("Please fill Title and Category");
+      return;
+    }
+    try {
+      setLoading(true);
+      // prepare meta from file (if selected)
+      const fileMeta = getFileMeta(form.file);
+      let uploaded = null;
+      if (form.file) {
+        // upload with folder structure using calculated type
+        uploaded = await uploadToFirebase(form.file, form.category, fileMeta.type);
+      }
+      // payload to backend
+      const payload = {
+        title: form.title,
+        category: form.category,
+        description: form.description || null,
+        type: fileMeta.type || (editItem?.type || "File"),
+        size: fileMeta.size || (editItem?.size || null),
+        fileURL: uploaded?.url || editItem?.fileurl || null,
+        filePath: uploaded?.path || editItem?.filepath || null,
+        token: uploaded?.token || editItem?.token || null,
+      };
+      if (editItem) {
+        // if replaced file is uploaded, try to delete old file from firebase (frontend responsibility)
+        if (uploaded && editItem?.filepath) {
+          try {
+            await deleteFromFirebase(editItem.filepath);
+          } catch (err) {
+            console.log("Failed to delete previous firebase file:", err.message);
+          }
+        }
+        await fetch(`${API_BASE}/${editItem.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+      } else {
+        await fetch(API_BASE, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+      }
+      // reset & refresh
+      setOpenModal(false);
+      setEditItem(null);
+      setForm({ title: "", category: "", description: "", file: null });
+      await fetchMaterials();
+    } catch (err) {
+      console.error("Submit error:", err);
+      alert("Upload failed — check console");
+    } finally {
+      setLoading(false);
+    }
+
+Exam Portal/client/src/roles/super_admin/superadmin_ClientManagement.jsx
+
+/* -----------------------
+     Create Organization + users
+     POST /superadmin  (create org + admin)
+     then POST /superadmin/:orgId/users for extra users
+     ----------------------- */
+  const saveOrganization = async (e) => {
+Refactor this function to reduce its Cognitive Complexity from 26 to the 15 allowed.
+    e.preventDefault();
+    // read form fields
+    const form = new FormData(e.target);
+    const orgName = form.get("organizationName");
+    const description = form.get("description") || "";
+    try {
+      if (editOrg) {
+        // full edit (if you later allow): update org
+        await axios.put(`${API_BASE}/${editOrg.org_id}`, {
+          organizationName: orgName,
+          description,
+          status: editOrg.status || "active",
+        });
+      } else {
+        // create org with the first user as admin/contact
+        if (!orgUsers[0] || !orgUsers[0].email || !orgUsers[0].fullName) {
+          alert("Please provide contact person name and email for the first user.");
+          return;
+        }
+        const payload = {
+          organizationName: orgName,
+          description,
+          email: orgUsers[0].email,
+          role: orgUsers[0].role,
+          fullName: orgUsers[0].fullName,
+        };
+        const res = await axios.post(`${API_BASE}`, payload);
+        // Backend returns organization + contactUser and loginPassword
+        const createdOrg = res.data.organization || res.data.data || res.data.organization; // try variants
+        const orgId = createdOrg?.org_id || createdOrg?.org_id || createdOrg?.org_id || res.data.organization?.org_id;
+        // If user added more rows (beyond 1), call POST /superadmin/:orgId/users for each additional
+        if (orgId && orgUsers.length > 1) {
+          for (let i = 1; i < orgUsers.length; i++) {
+            const u = orgUsers[i];
+            // skip empty
+            if (!u.email || !u.fullName) continue;
+            try {
+              await axios.post(`${API_BASE}/${orgId}/users`, {
+                email: u.email,
+                role: u.role,
+                fullName: u.fullName,
+              });
+            } catch (err) {
+              console.warn("Failed to add extra user", u.email, err);
+            }
+          }
+        }
+      }
+      // close modal and reload
+      setModalOpen(false);
+      setOrgUsers([{ email: "", role: "Admin", fullName: "" }]);
+      setEditOrg(null);
+      await fetchClients();
+    } catch (err) {
+      console.error(err);
+      const msg = err.response?.data?.message || "Error while saving organization";
+      alert(msg);
+    }
+  };
+  /* -----------------------
+
+
+Exam Portal/client/src/roles/super_admin/superadmin_SubscriptionManagement.jsx
+
+
+setForm(initialForm);
+    setIsModalOpen(true);
+  };
+  /* When editing, GET single plan from backend to ensure freshest data */
+  const openEditModal = async (plan) => {
+Refactor this function to reduce its Cognitive Complexity from 17 to the 15 allowed.
+    try {
+      // plan may have id or planId
+      const planId = plan.id;
+      const res = await axios.get(`${API_BASE}/${planId}`);
+      const data = res.data.data || {};
+      setEditingPlan({ id: data.plan_id ?? planId });
+      setForm({
+        planTitle: data.plan_name ?? data.planTitle ?? plan.planname,
+        price: data.price ?? plan.price ?? "",
+        billingCycle: (data.billing_cycle ?? "monthly").toLowerCase(),
+        features: normalizeFeatures(data.features).length ? normalizeFeatures(data.features) : [""],
+        description: data.description ?? "",
+        activeClients: Number(data.active_clients ?? data.activeClients ?? plan.activeclients ?? 0),
+        status: data.status ?? plan.status ?? "Active",
+      });
+      setIsModalOpen(true);
+    } catch (err) {
+      console.error("Error fetching single plan for edit", err);
+      // fallback to using plan object already present
+      setEditingPlan(plan);
+      setForm({
+        planTitle: plan.planname,
+        price: plan.price,
+        billingCycle: plan.billingCycle || "monthly",
+        features: plan.features && plan.features.length ? plan.features : [""],
+        description: plan.description || "",
+        activeClients: plan.activeclients || 0,
+        status: plan.status || "Active",
+      });
+      setIsModalOpen(true);
+    }
+  };
+
+
+
+
+

@@ -1,0 +1,10 @@
+Exam Portal/client/src/common_files/Mainlogin.jsx
+
+Exam Portal/client/src/roles/admin/AdminChatbox.jsx
+
+Exam Portal/client/src/roles/admin/AdminStudyMaterials.jsx
+
+Exam Portal/client/src/roles/super_admin/superadmin_ClientManagement.jsx
+
+Exam Portal/client/src/roles/super_admin/superadmin_SubscriptionManagement.jsx
+
